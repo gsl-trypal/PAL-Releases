@@ -7,6 +7,15 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <description>Updates to PAL for Mac</description>
     <language>en</language>
     <item>
+      <title>PAL 0.9.3</title>
+      <pubDate>Sat, 05 Dec 2026 13:41:04 GMT</pubDate>
+      <sparkle:version>5</sparkle:version>
+      <sparkle:shortVersionString>0.9.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink sparkle:edSignature="dxE6Wlp9uq0U0W5FQB3FPwCMn3YPxcA6esKT9guCK6+pjC7RpttEplAk27fe6SOV7mlKwoBVK1AV+a5QOh6UAQ==" sparkle:length="1298">https://trypal.ai/updates/releases/0.9.3/notes.md</sparkle:releaseNotesLink>
+      <enclosure url="https://trypal.ai/updates/releases/0.9.3/PAL-0.9.3-arm64.zip" length="31598179" type="application/octet-stream" sparkle:edSignature="+GapNVItvEZwTPzP4NJaKLZYIjD8XQKTbALPi5Rej7lOKPWoi3MszQQnZTPWnX4Fu/AguRCkofU/Uehd64o/Cg=="></enclosure>
+    </item>
+    <item>
       <title>PAL 0.9.2</title>
       <pubDate>Wed, 02 Dec 2026 23:54:26 GMT</pubDate>
       <sparkle:version>4</sparkle:version>
@@ -35,6 +44,6 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: S12o6JCTZT3+ESYYo0oYB5TJV++wDaE7bYogaHOEC2uQiUlLHVO5J7ehc5mnNlVdbhWcwCuvxsaIne/vtjduAg==
-length: 2976
+edSignature: ucUPvy2dLQCSoj3QLo183JZa3APIRmZWRhbONFs6p8myMJA+mwYVXZJXPbtOKCeCA4OiDZZdp1MriDDCY84FBw==
+length: 3769
 -->

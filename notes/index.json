@@ -1,6 +1,12 @@
 {
-  "latest": "0.9.2",
+  "latest": "0.9.3",
   "notes": [
+    {
+      "date": "2026-12-05T13:47:30Z",
+      "sha256": "71b5f7ba882fec5929f8ad383d6dd77de3ab306beb00b22152572945e13a8794",
+      "url": "releases/0.9.3/notes.md",
+      "version": "0.9.3"
+    },
     {
       "date": "2026-12-03T10:11:41Z",
       "sha256": "666aaf6e341a784bf2fb36ce0b2ff3d576f8c5e5fd448adb0962fdbf94f84869",

@@ -86,7 +86,7 @@
 #                          bundles this file): the mac-mini-24 profile on this Mac, the
 #                          licence already accepted in the app (recorded, with
 #                          PAL_EULA_ACCEPTED_AT), nothing asked in a terminal (macOS's
-#                          own dialog where sudo needs a password), and lines the app
+#                          own administrator dialog instead of sudo), and lines the app
 #                          reads on stdout:
 #                            PAL-PROGRESS <step> <n>/<total> <text>   at each step:
 #                              prepare release download unpack tools models servers vm
@@ -108,6 +108,7 @@
 #   PAL_PROFILE            --profile, from the environment (PAL_PROFILE=mac-mini-24 ./pal-desktop/run.sh --with-pal)
 #   PAL_APP_PAGE           where people get the app (default https://trypal.ai/install)
 #   PAL_FIRST_ADMIN        the first admin's Linux user (default: you)
+#   PAL_FIRST_ADMIN_NAME   what to call them (default: the user's full name)
 #   PAL_TTY                where the switch question is answered (default /dev/tty)
 set -eu
 
@@ -199,18 +200,24 @@ on_exit() {  # exit code
   app_finished "$1"
 }
 
-# sudo's askpass, with no terminal to ask in: macOS's own dialog (Homebrew's
-# installer takes it too). The Mac's install.sh makes its own for its steps.
-app_askpass() {
-  # A --debug run asks before main makes WORK: make it here (on_exit removes it).
-  [ -n "$WORK" ] || WORK="$(mktemp -d)" || die "couldn't make a temporary folder"
-  cat > "$WORK/pal-askpass" <<'ASKPASS'
-#!/bin/sh
-exec /usr/bin/osascript -e 'text returned of (display dialog "PAL is setting up this Mac and needs an administrator'"'"'s password for a moment (the tools it installs)." default answer "" with hidden answer with title "Set up PAL" with icon caution buttons {"Cancel", "OK"} default button "OK")'
-ASKPASS
-  chmod 700 "$WORK/pal-askpass"
-  SUDO_ASKPASS="$WORK/pal-askpass"
-  export SUDO_ASKPASS
+# One word for a shell, single-quoted: what mac_admin's scripts are built from.
+shq() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+# Root on a Mac for a moment: a few commands as one sh script, and why. Run by
+# the Mac app (no terminal), macOS's own administrator dialog asks, once for
+# the script (do shell script … with administrator privileges): it goes by the
+# admin group, not /etc/sudoers, takes an administrator's own name and password
+# on a standard account, and the password never passes through PAL. (sudo's
+# askpass, which this used to set, was never asked: sudo takes it only with -A
+# or a DISPLAY.) From a terminal, sudo. The Mac's install.sh has its own, as_admin.
+mac_admin() {  # why, sh script
+  if [ -n "$APP" ]; then
+    _out="$(osascript -e 'on run argv' \
+      -e 'do shell script (item 1 of argv) with prompt (item 2 of argv) with administrator privileges without altering line endings' \
+      -e 'end run' "$2" "PAL is setting up this Mac: $1.")" || return 1
+    [ -z "$_out" ] || printf '%s\n' "$_out"
+  else
+    as_root /bin/sh -c "$2"
+  fi
 }
 
 # When the licence was accepted, as a JSON-safe UTC time: the app's
@@ -926,7 +933,8 @@ up_release() {  # profile [stage]
   if [ "$1" = evo-x2 ]; then set -- --release; else set -- --release --hardware "$1"; fi
   [ -z "$_stage" ] || set -- "$@" --stage "$_stage"
   say "starting PAL (scripts/up.sh $*)"
-  as_root env ${PAL_FIRST_ADMIN:+PAL_FIRST_ADMIN="$PAL_FIRST_ADMIN"} "$OPT/scripts/up.sh" "$@" \
+  as_root env ${PAL_FIRST_ADMIN:+PAL_FIRST_ADMIN="$PAL_FIRST_ADMIN"} \
+    ${PAL_FIRST_ADMIN_NAME:+PAL_FIRST_ADMIN_NAME="$PAL_FIRST_ADMIN_NAME"} "$OPT/scripts/up.sh" "$@" \
     || die "PAL didn't start (the [up] lines above say where). Fix that, then run this again; it carries on."
 }
 
@@ -1065,6 +1073,7 @@ install_linux_debug() {
   say "running PAL from this checkout ($ROOT) as $PROFILE${stage:+: its pairing stage}"
   as_root env PAL_UNTESTED="${UNTESTED:-}" PAL_DIFFERENCES="${DIFFS:-}" \
     ${PAL_FIRST_ADMIN:+PAL_FIRST_ADMIN="$PAL_FIRST_ADMIN"} \
+    ${PAL_FIRST_ADMIN_NAME:+PAL_FIRST_ADMIN_NAME="$PAL_FIRST_ADMIN_NAME"} \
     "$ROOT/scripts/up.sh" --hardware "$PROFILE" ${stage:+--stage "$stage"} \
     || die "PAL didn't start (the [up] lines above say where). Fix that, then run this again; it carries on."
   if [ -n "$stage" ]; then
@@ -1101,8 +1110,9 @@ install_mac_debug() {
   stage=""
   if new_mac "$MAC_DIR"; then stage=pairing; fi
   progress prepare "Getting this Mac ready"
-  [ -z "$APP" ] || app_askpass
-  mkdir -p "$MAC_DIR/state" 2>/dev/null || as_root install -d -m 0775 -o "$(id -u)" "$MAC_DIR/state"
+  mkdir -p "$MAC_DIR/state" 2>/dev/null \
+    || mac_admin "making PAL's folder, $MAC_DIR" "install -d -m 0775 -o $(id -u) $(shq "$MAC_DIR/state")" \
+    || die "couldn't make $MAC_DIR/state, and no administrator said yes to making it"
   write_mac_detect "$MAC_DIR"
   say "running PAL on this Mac from this checkout ($ROOT) as $PROFILE${stage:+: its pairing stage}"
   tty=/dev/null
@@ -1134,18 +1144,20 @@ install_mac_debug() {
 # macOS, and signs them).
 mac_command_line_tools() {
   if xcode-select -p >/dev/null 2>&1 && /usr/bin/xcrun --find make >/dev/null 2>&1; then return 0; fi
-  say "installing Apple's command line tools (from Apple's software update; your password once)"
+  say "installing Apple's command line tools (from Apple's software update; an administrator's password once)"
+  # The flag that makes software update offer them: anyone may make it, and
+  # listing them needs no password, so the one ask is for the install itself.
   local flag=/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress label
-  as_root touch "$flag"
+  touch "$flag" 2>/dev/null || true
   label="$(softwareupdate -l 2>/dev/null | grep -B 1 -E 'Command Line Tools' \
     | awk -F'*' '/^ *\*/ {print $2}' | sed -e 's/^ *Label: //' -e 's/^ *//' | sort -V | tail -n1)"
   if [ -z "$label" ]; then
-    as_root rm -f "$flag"
+    rm -f "$flag" 2>/dev/null || true
     die "Apple's software update offers no command line tools right now: run xcode-select --install, then this again."
   fi
-  as_root softwareupdate -i "$label" || { as_root rm -f "$flag"; die "Apple's command line tools did not install ($label)"; }
-  as_root rm -f "$flag"
-  as_root xcode-select --switch /Library/Developer/CommandLineTools
+  mac_admin "installing Apple's command line tools (a compiler, make and git) from Apple's software update" \
+    "softwareupdate -i $(shq "$label"); rc=\$?; rm -f $(shq "$flag"); [ \"\$rc\" -eq 0 ] && xcode-select --switch /Library/Developer/CommandLineTools" \
+    || { rm -f "$flag" 2>/dev/null || true; die "Apple's command line tools did not install ($label)"; }
 }
 
 # zstd, to unpack the bundle: the pinned source release (ZSTD_PIN), checked by
@@ -1187,8 +1199,6 @@ install_mac() {
   MAC_DIR="${PAL_MAC_DIR:-/Users/Shared/PAL}"
   case "$MAC_DIR" in *" "*) die "PAL_MAC_DIR must not contain spaces: $MAC_DIR" ;; esac
   progress prepare "Getting this Mac ready"
-  # With no terminal (the Mac app), sudo asks in macOS's own dialog.
-  [ -z "$APP" ] || app_askpass
   # Apple's command line tools (python3, and a compiler for zstd), from Apple's
   # own software update; then zstd, pinned. No Homebrew: it installed whatever
   # was current that day. (The QR is printed when qrencode is already here.)
