@@ -1350,6 +1350,7 @@ install_linux() {
   as_root mkdir -p "$RELEASES"
   progress unpack "Unpacking PAL $VERSION"
   unpack "$dest" root
+  release_catalogue "$dest" root
   say_setup "$dest" "$(PAL_RELEASE_ROOT="$dest" py "$dest/hardware/platforms.py" machine "$PROFILE" 2>/dev/null || echo nas)"
   release_env "$dest" "$PROFILE"
   # A new box: only what pairing needs now; the app brings in the rest, one
@@ -1528,6 +1529,7 @@ install_mac() {
   progress unpack "Unpacking PAL $VERSION"
   unpack "$dest"
   in_vm_installer "$dest"
+  release_catalogue "$dest"
   host_script "$dest" "$PROFILE"
   # A new Mac: its pairing stage only (the app brings in the rest, models
   # included); a Mac that runs PAL already: everything, as ever.
@@ -1556,8 +1558,15 @@ install_mac() {
     host_stopped "$host_rc"
   fi
   progress updater "Setting up PAL's overnight updates"
-  /usr/bin/python3 -I "$dest/pal-update/bin/pal-update" mac-install --from "$dest" --vm "${PAL_VM_NAME:-pal}" \
-    --mac-dir "$MAC_DIR" || say "WARNING: pal-update's Mac agent didn't install; the Mac's side won't update itself"
+  # pal-update's Mac agent, on macOS's own Python: the release's source copy
+  # (host/macos/pal-update; its pal-update/ is the box's, compiled for the VM).
+  _agent="$dest/host/macos/pal-update/bin/pal-update"
+  if [ -f "$_agent" ]; then
+    /usr/bin/python3 -I "$_agent" mac-install --from "$dest" --vm "${PAL_VM_NAME:-pal}" \
+      --mac-dir "$MAC_DIR" || say "WARNING: pal-update's Mac agent didn't install; the Mac's side won't update itself"
+  else
+    say "WARNING: PAL $VERSION has no Mac agent for pal-update (host/macos/pal-update); the Mac's side won't update itself"
+  fi
   if [ -n "$SWITCH" ]; then
     say "PAL now runs the production build, PAL $VERSION. Your phones and Macs stay paired."
     say "The development build's Mac side is kept in $MAC_SAVED (the VM keeps its own in /opt/pal-source-<stamp>)."
@@ -1573,16 +1582,34 @@ install_mac() {
 
 # What the Mac's install.sh runs inside the VM (--in-vm): the release's own
 # release/install.sh. A bundle built before it carried one (0.9.4 and
-# earlier) gets this installer's copy, which the app runs from its file.
+# earlier) gets this installer's copy, which the app runs from its file. So
+# does one without its dependency list (release/dependencies.json, 0.9.5 and
+# earlier): its own installer can't give the VM's copy of the release one, and
+# a VM that unpacked it before keeps that copy.
 in_vm_installer() {  # release dir
-  [ -f "$1/release/install.sh" ] && return 0
+  [ -f "$1/release/install.sh" ] && [ -f "$1/release/dependencies.json" ] && return 0
   if [ -f "$0" ] && grep -q '^install_in_vm() {' "$0" 2>/dev/null; then
     mkdir -p "$1/release"
+    if [ -f "$1/release/install.sh" ]; then
+      say "PAL $VERSION's installer for its VM can't give it a dependency list: it gets this one"
+    else
+      say "PAL $VERSION has no installer for its VM: it gets this one"
+    fi
     cp "$0" "$1/release/install.sh"
-    say "PAL $VERSION has no installer for its VM: it gets this one"
     return 0
   fi
+  [ -f "$1/release/install.sh" ] && return 0
   die "PAL $VERSION has no installer for its VM (release/install.sh), and this one can't give it its own: download install.sh and run it as a file (sh install.sh), not through a pipe."
+}
+
+# The catalogue hardware/platforms.py reads (release/dependencies.json), which
+# scripts/box/assemble.sh asks what a stage needs. A bundle built without it
+# (0.9.5 and earlier) gets this installer's copy (write_catalogue, below).
+release_catalogue() {  # release dir [root]
+  [ -f "$1/release/dependencies.json" ] && return 0
+  ${2:+as_root} mkdir -p "$1/release"
+  write_catalogue | ${2:+as_root} tee "$1/release/dependencies.json" >/dev/null
+  say "PAL $VERSION has no dependency list (release/dependencies.json): it gets this installer's"
 }
 
 # The Mac's install.sh stopped. From the app, its install-result.json already
@@ -1638,6 +1665,8 @@ install_in_vm() {
   fi
   vm_profile="$(canon_profile "${PAL_HARDWARE:-macos}")"
   release_env "$dest" "$vm_profile"
+  # A copy made before the Mac gave the release its dependency list has none.
+  release_catalogue "$dest"
   assemble "$dest" "$STAGE_ARG" "$vm_profile"
   link_release "$dest"
   write_release "$dest" "$MANIFEST" "$vm_profile"
@@ -2035,6 +2064,42 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     sys.exit(main())
 PAL_MINISIGN_VERIFY_PY
+}
+
+# --- the embedded dependency list (release/dependencies.json, verbatim) ---
+# For a bundle built without one (release_catalogue).
+write_catalogue() {
+  cat <<'PAL_DEPENDENCIES_JSON'
+{
+  "schema": 1,
+  "about": "What PAL needs, by function, in install order: the same on every device and in every product (docs/install-process-plan.md, \"The dependency catalogue\"). Each device says how it provides each entry in hardware/<profile>/dependencies.json; nothing here changes per device. stage: pairing (installed before the app pairs, by `pal run`) or setup (after, by the box, in this order). needed_by: the setup steps that can't be finished without it (the app's step table mirrors this; Home needs every entry that isn't optional). after_choice: waits for the setup chosen in \"Your setup\". switch: the row of hardware/setups.json that turns it on or off (off: skipped). ready: the checks bootstrap runs before it counts as in (bootstrap/services/InstallPlan.js defaultChecks; health:<service> is that container's own Docker healthcheck). An entry whose checks never pass is stuck after 25 minutes, with how to set it up yourself.",
+  "steps": ["install", "name", "knowYou", "dictation", "folders", "reading", "organised", "firstAnswer", "finishSetup", "home"],
+  "deps": [
+    {"id": "client", "label": "The PAL app on this machine", "stage": "pairing", "optional": true, "needed_by": []},
+    {"id": "runtime", "label": "Containers", "stage": "pairing", "needed_by": []},
+    {"id": "accounts", "label": "Accounts", "stage": "pairing", "needed_by": []},
+    {"id": "setup-service", "label": "PAL's setup", "stage": "pairing", "needed_by": []},
+    {"id": "gateway", "label": "Sign-in", "stage": "pairing", "needed_by": []},
+    {"id": "assistant", "label": "PAL's assistant", "stage": "setup", "needed_by": ["install", "name", "folders"], "ready": ["cell"]},
+    {"id": "voice", "label": "PAL's voice", "stage": "setup", "after_choice": true, "switch": "voice", "needed_by": ["name", "knowYou", "reading", "finishSetup"], "ready": ["tts"], "stall_minutes": 50},
+    {"id": "speech", "label": "Speech recognition", "stage": "setup", "switch": "speech", "needed_by": ["name", "knowYou", "reading", "firstAnswer", "finishSetup"], "ready": ["whisper"]},
+    {"id": "model-server", "label": "The model server", "stage": "setup", "needed_by": ["knowYou", "firstAnswer", "finishSetup"]},
+    {"id": "everyday-model", "label": "PAL's mind", "stage": "setup", "after_choice": true, "switch": "everyday", "needed_by": ["knowYou", "firstAnswer", "finishSetup"], "ready": ["slot:main"]},
+    {"id": "file-search", "label": "Search inside your files", "stage": "setup", "switch": "search", "needed_by": ["reading", "organised"], "ready": ["embed"]},
+    {"id": "web-search", "label": "Web search", "stage": "setup", "needed_by": [], "ready": ["health:searxng"]},
+    {"id": "connectors", "label": "Connections to your accounts", "stage": "setup", "needed_by": [], "ready": ["health:nango-server"]},
+    {"id": "desktop", "label": "The NAS desktop", "stage": "setup", "optional": true, "after_choice": true, "switch": "desktop", "needed_by": []},
+    {"id": "photo-search", "label": "Photo search", "stage": "setup", "optional": true, "after_choice": true, "switch": "photos", "needed_by": [], "ready": ["health:llamacpp-mm"]},
+    {"id": "reranker", "label": "Better search ranking", "stage": "setup", "optional": true, "after_choice": true, "switch": "rerank", "needed_by": [], "ready": ["health:llamacpp-rerank"]},
+    {"id": "thinking-model", "label": "Deep thinking", "stage": "setup", "optional": true, "after_choice": true, "switch": "thinking", "needed_by": [], "ready": ["slot:heavy"]},
+    {"id": "fast-model", "label": "Quick answers", "stage": "setup", "optional": true, "after_choice": true, "switch": "fast", "needed_by": [], "ready": ["slot:fast"]},
+    {"id": "messages", "label": "Messages", "stage": "setup", "optional": true, "edition": "pro", "needed_by": []},
+    {"id": "music", "label": "Music", "stage": "setup", "optional": true, "edition": "pro", "needed_by": []},
+    {"id": "android", "label": "Android apps", "stage": "setup", "optional": true, "edition": "pro", "needed_by": []},
+    {"id": "made-apps", "label": "Apps you make", "stage": "setup", "optional": true, "edition": "pro", "needed_by": []}
+  ]
+}
+PAL_DEPENDENCIES_JSON
 }
 
 main() {

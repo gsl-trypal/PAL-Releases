@@ -1,23 +1,23 @@
 {
   "android": {
     "min_box": "0.9.0",
-    "sha256": "b4cf56b1b6796ffbae454f6257cb0b5f9c9a7dbb8eeeaab49907b393011b5768",
-    "size": 87572977,
+    "sha256": "1ccc17c536680c78243104a4ec3e7e211a027d4e4e53010c4352be55cf6aed68",
+    "size": 87704049,
     "url": "releases/0.9.5/pal-0.9.5.apk",
     "version": "0.9.5",
-    "version_code": 7
+    "version_code": 8
   },
   "box": {
-    "build": 7,
+    "build": 8,
     "bundles": {
       "amd64": {
-        "sha256": "1e82790b2798bb2570dd66a52001537501ba344c3926c424ac61a5a556c3c827",
-        "size": 72576818,
+        "sha256": "6291ca15129782c049f6d0e57663269aa0d5e7ecc8b2aa2d495eb3f1490d0bb5",
+        "size": 72664161,
         "url": "releases/0.9.5/pal-box-0.9.5-amd64.tar.zst"
       },
       "arm64": {
-        "sha256": "981e8be155a085536010eb039a67f184cd49c9a866d0ebf68c507dad283705db",
-        "size": 68180083,
+        "sha256": "3566491716d7717228fe8596f5d831a016314e09a74e3d7b090903299ddf7062",
+        "size": 68262117,
         "url": "releases/0.9.5/pal-box-0.9.5-arm64.tar.zst"
       }
     },
@@ -7484,7 +7484,7 @@
         "service": "tts"
       }
     },
-    "git_rev": "8fc64d11",
+    "git_rev": "44575bde",
     "images": {
       "basic-memory": {
         "mirrors": [],
@@ -7615,10 +7615,10 @@
     "opencode": "1.18.34",
     "version": "0.9.5"
   },
-  "build": 7,
+  "build": 8,
   "data_epoch": 1,
   "edition": "free",
-  "git_rev": "8fc64d11",
+  "git_rev": "44575bde",
   "links": {
     "contracts": "releases/0.9.5/contracts.tar.zst",
     "notes": "releases/0.9.5/notes.md"
@@ -7628,31 +7628,31 @@
       "arm64": {
         "appcast": "mac/beta/appcast-arm64.xml",
         "dmg": {
-          "sha256": "caebfc176bf8bc7755fb1c9aae99b650dee6defe931140013d474e0cda91fd69",
-          "size": 31703122,
+          "sha256": "7cd4d2535caff643a433b6141449dd6077b351caa81a44f675c3ad40b05fce36",
+          "size": 32175135,
           "url": "releases/0.9.5/PAL-0.9.5-arm64.dmg"
         },
-        "sha256": "62fd0cffa3efda92cce4d508ea45d0de95875dbdb8dabecc6bbc720356b81dbe",
-        "size": 31359079,
+        "sha256": "cc1502d7d2d39719de789fc78773ff41e3ca6123528cce34cd734b4d5c4ded60",
+        "size": 31389685,
         "url": "releases/0.9.5/PAL-0.9.5-arm64.zip"
       },
       "x86_64": {
         "appcast": "mac/beta/appcast-x86_64.xml",
         "dmg": {
-          "sha256": "9093af8f1e0cc5b723eaeb57f2a969dc0dd7510edf5880591553a222505d6c86",
-          "size": 33959994,
+          "sha256": "0ff409e668d43ca0363bdf61dc5dc6b4912ee19813f593dd96964d0af1ea0f6d",
+          "size": 34099924,
           "url": "releases/0.9.5/PAL-0.9.5-x86_64.dmg"
         },
-        "sha256": "8627d26d58cd148e8ce287479948dd96f8fa7e90765bb0cf457e1d810dc9f6a3",
-        "size": 33379645,
+        "sha256": "bce3b3bc84c8d58c2cf6bff235de2d09b27ec9f056236cdf421a91ad709079e7",
+        "size": 33413987,
         "url": "releases/0.9.5/PAL-0.9.5-x86_64.zip"
       }
     },
-    "build": 7,
+    "build": 8,
     "min_box": "0.9.0",
     "version": "0.9.5"
   },
-  "published_at": "2026-12-07T15:11:10Z",
+  "published_at": "2026-12-07T22:08:29Z",
   "schema": 1,
   "version": "0.9.5"
 }

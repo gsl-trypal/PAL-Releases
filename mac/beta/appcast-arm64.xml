@@ -8,6 +8,15 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <language>en</language>
     <item>
       <title>PAL 0.9.5</title>
+      <pubDate>Mon, 07 Dec 2026 22:04:20 GMT</pubDate>
+      <sparkle:version>8</sparkle:version>
+      <sparkle:shortVersionString>0.9.5</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink sparkle:edSignature="4RjcsX33v9h7fwY66eBQJXLu5whwHSwSZ7Ik6waUVM3WpnP3tqLzZKi5nsks/hSGr3pme3Uz/za0uvPsHD4GCg==" sparkle:length="4205">https://trypal.ai/updates/releases/0.9.5/notes.md</sparkle:releaseNotesLink>
+      <enclosure url="https://trypal.ai/updates/releases/0.9.5/PAL-0.9.5-arm64.zip" length="31389685" type="application/octet-stream" sparkle:edSignature="ZJ1yKMsaTJ56dyXt1TFkIdwzYY3Psa/MyCSVhbNosFYPB8Fsi/sVawmZuZxdE2diG7SeIrt3Vi95NAp/gwPNDA=="></enclosure>
+    </item>
+    <item>
+      <title>PAL 0.9.5</title>
       <pubDate>Mon, 07 Dec 2026 14:24:43 GMT</pubDate>
       <sparkle:version>7</sparkle:version>
       <sparkle:shortVersionString>0.9.5</sparkle:shortVersionString>
@@ -53,6 +62,6 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: NN/nYwL5dpPDC7fm4cpT6X/n/PUYKZxoXaCFUeKujArW+qW/PwlcP1YMrHNqUQhQJjL/AFwIayevRRKpWYllBg==
-length: 4562
+edSignature: KP2kz5zWiuQZKnASD9ySdit30dY2h7i5jF433iLXq8SV6jjr+dYXunvuOFgaJCZjICYFO195e5sqgyOgaURMBg==
+length: 5355
 -->
